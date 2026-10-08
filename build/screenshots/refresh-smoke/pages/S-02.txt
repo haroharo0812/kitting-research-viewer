@@ -1,0 +1,1 @@
+Windows Processor Requirements. プロセッサ適格性の判定手段（PC Health Check・OEM 照会）、Windows IoT／Windows Server のプロセッサ一覧と認定の位置づけ

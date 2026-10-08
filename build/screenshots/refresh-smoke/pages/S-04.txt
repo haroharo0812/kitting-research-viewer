@@ -1,0 +1,1 @@
+Windows processor requirements: Windows 11, version 24H2 supported Intel processors. サポートプロセッサ一覧の意味（最低ラインと後続世代の扱い、更新タイミング）、新規 Windows 11 デバイスのドライバー要件（WHCP または DCH） プロセッサアーキテクチャ: — 互換性のある 64 ビットプロセッサまたは SoC（サポートプロセッサ一覧に準拠）

@@ -1,0 +1,23 @@
+{
+  "SYS-001": {
+    "Status": "確認済",
+    "Memo": "一次情報（S-12）で 1,001 回を確認した。",
+    "Reviewer": "検証担当",
+    "UpdatedAt": "2026-09-29T17:04:06.8621126+09:00",
+    "IsEmpty": false
+  },
+  "HWR-022": {
+    "Status": "確認中",
+    "Memo": "24H2 の POPCNT／SSE4.2 は実機で確認中。",
+    "Reviewer": "検証担当",
+    "UpdatedAt": "2026-09-29T17:04:06.8927433+09:00",
+    "IsEmpty": false
+  },
+  "MDT-001": {
+    "Status": "確認済",
+    "Memo": "MDT 廃止は 2026-01-06 の公式記事で確認。",
+    "Reviewer": "検証担当",
+    "UpdatedAt": "2026-09-29T17:04:06.918366+09:00",
+    "IsEmpty": false
+  }
+}

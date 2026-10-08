@@ -1,0 +1,3 @@
+﻿パラメータID,区分,パラメータ,照合した値,判定,一致した語数,照合語,出典,更新済,本文の該当箇所
+WDS-012,WDS,PowerShell 2.0 の状態,— Windows Server 2025 は 2025 年 9 月更新（KB5065426）以降で同梱を終了。Windows 11 25H2 では削除済み,一部一致,3/4,2025／5065426／11／25,S-25／S-50,,"…or no longer developed in Windows Server Applies to: ✅ Windows Server 2025 , ✅ Windows Server 2022 , ✅ Windows Server 2019 , ✅ Windows Serve…"
+SEC-027,SEC,1 ユーザーライセンスで昇格できる端末数,— 最大 5 台。6 台目で使うと最も長くサインインしていない端末が Pro へ戻る。LTSC は対象外,一部一致,1/2,Pro／LTSC,S-46,,"…The subscription activation feature enables a ""step-up"" from Windows Pro edition to Enterprise edition or from Windows Pro Education editio…"

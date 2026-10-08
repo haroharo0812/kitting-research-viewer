@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KittingViewer.App/KittingViewer.App.csproj" />
+    <Project Path="src/KittingViewer.Core/KittingViewer.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KittingViewer.Tests/KittingViewer.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/KittingViewer.UiSmoke/KittingViewer.UiSmoke.csproj" />
+  </Folder>
+</Solution>

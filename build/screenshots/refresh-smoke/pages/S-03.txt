@@ -1,0 +1,1 @@
+Minimum hardware requirements. 最小ハードウェア要件仕様書の位置づけ（起動・更新・基準体験の 3 目的）、Windows 11／10 の要件 PDF の所在
