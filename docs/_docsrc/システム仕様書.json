@@ -1,0 +1,1236 @@
+{
+ "system": "Windows 端末キッティング方式 調査結果ビューアー",
+ "doc": "システム仕様書",
+ "subtitle": "キッティング方式の調査結果 (research-data.json) を読む閲覧・確認アプリと、Microsoft Learn からの最新仕様取込の仕様",
+ "out": "../システム仕様書.pdf",
+ "cover": [
+  [
+   "版数",
+   "第 1.0 版"
+  ],
+  [
+   "発行日",
+   "2026-10-25"
+  ],
+  [
+   "対象",
+   "KittingViewer.App (版の指定なし。設計書 WKT-APP-2026-01 v1.1 に対応)"
+  ],
+  [
+   "動作環境",
+   "Windows 11・.NET 10 デスクトップランタイム"
+  ]
+ ],
+ "history": [
+  [
+   "第 1.0 版",
+   "2026-10-25",
+   "初版"
+  ]
+ ],
+ "chapters": [
+  {
+   "title": "システム概要",
+   "sections": [
+    {
+     "title": "目的",
+     "break": false,
+     "blocks": [
+      {
+       "p": "windows-kitting-spec-sheets で作成した調査結果は通読と印刷には向くが、「この値の出典はどれか」「未確認はいくつ残っているか」「誰がどこまで確認したか」を追う用途には向かない。本アプリはその用途を担い、さらに出典の Microsoft Learn ページを取り直して、記録した値がまだ正しいかを人が判断できるようにする。"
+      },
+      {
+       "note": "本書は既存の設計書 (docs\\設計書.md、WKT-APP-2026-01 v1.1) とソースコードを突き合わせて作成した。件数のうちテスト件数は設計書・README の記述 (103 件) ではなくコードから数えた値を記載する。"
+      }
+     ]
+    },
+    {
+     "title": "対象業務と利用者",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "対象業務: キッティング方式の調査結果の参照、要確認パラメータの確認と記録、出典ページの更新確認と値の見直し。",
+        "利用者: 調査結果を使う設計担当・検証担当 (Windows PC の一般ユーザー権限)。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "範囲",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "範囲",
+         "扱い"
+        ],
+        "widths": [
+         "55mm",
+         "125mm"
+        ],
+        "rows": [
+         [
+          "原本 (章本文・パラメータ・出典)",
+          "読み取り専用。アプリからは書き換えない"
+         ],
+         [
+          "確認状況 (状況・メモ・確認者・更新日時)",
+          "利用者が入力し、端末ごとに保存する"
+         ],
+         [
+          "最新仕様の取込と値の更新",
+          "Learn からページを取り直し、判定結果を人が見て値を書き換える。書き換えは原本に重ねる形で端末ごとに保存する"
+         ],
+         [
+          "原本そのものの更新",
+          "対象外。HTML を直して build_data.py で JSON を作り直す"
+         ],
+         [
+          "印刷・複数人での共有",
+          "対象外 (印刷は Word／Excel 版、共有は CSV で受け渡す)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "前提",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "出典はすべて Microsoft Learn、原本の参照日は 2026-09-19。",
+        "外部への通信は ③ の URL を開くときと ⑦ の取込だけで、どちらも利用者の操作が起点。⑦ で送るのは User-Agent だけで、利用者の入力は送らない。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "システム構成",
+   "sections": [
+    {
+     "title": "構成図",
+     "break": false,
+     "blocks": [
+      {
+       "diagram": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 340\" width=\"720\" font-family=\"Yu Gothic UI, Meiryo, sans-serif\" font-size=\"12\">\n<defs><marker id=\"a\" markerWidth=\"8\" markerHeight=\"8\" refX=\"7\" refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#52606d\"/></marker></defs>\n<rect x=\"10\" y=\"10\" width=\"740\" height=\"320\" fill=\"#f7f9fb\" stroke=\"#c9d1db\"/>\n<rect x=\"25\" y=\"30\" width=\"150\" height=\"60\" rx=\"6\" fill=\"#fff\" stroke=\"#8a96a3\"/>\n<text x=\"100\" y=\"52\" text-anchor=\"middle\" font-weight=\"bold\">調査結果の HTML 3 冊</text>\n<text x=\"100\" y=\"70\" text-anchor=\"middle\" font-size=\"11\">windows-kitting-spec-sheets</text>\n<rect x=\"25\" y=\"120\" width=\"150\" height=\"50\" rx=\"6\" fill=\"#fdf6e3\" stroke=\"#b08a2e\"/>\n<text x=\"100\" y=\"142\" text-anchor=\"middle\">build_data.py</text>\n<text x=\"100\" y=\"158\" text-anchor=\"middle\" font-size=\"11\">(開発時に手動実行)</text>\n<rect x=\"25\" y=\"200\" width=\"150\" height=\"60\" rx=\"6\" fill=\"#fff\" stroke=\"#8a96a3\"/>\n<text x=\"100\" y=\"222\" text-anchor=\"middle\" font-weight=\"bold\">research-data.json</text>\n<text x=\"100\" y=\"240\" text-anchor=\"middle\" font-size=\"11\">原本・読み取り専用</text>\n<line x1=\"100\" y1=\"90\" x2=\"100\" y2=\"120\" stroke=\"#52606d\" marker-end=\"url(#a)\"/>\n<line x1=\"100\" y1=\"170\" x2=\"100\" y2=\"200\" stroke=\"#52606d\" marker-end=\"url(#a)\"/>\n<rect x=\"230\" y=\"150\" width=\"200\" height=\"150\" rx=\"6\" fill=\"#e6f2ec\" stroke=\"#5b8f74\"/>\n<text x=\"330\" y=\"172\" text-anchor=\"middle\" font-weight=\"bold\">KittingViewer.Core</text>\n<text x=\"330\" y=\"192\" text-anchor=\"middle\">ResearchStore・Query・Stats</text>\n<text x=\"330\" y=\"210\" text-anchor=\"middle\">ReviewStore・RevisionStore</text>\n<text x=\"330\" y=\"228\" text-anchor=\"middle\">RefreshRunner・RefreshStore</text>\n<text x=\"330\" y=\"246\" text-anchor=\"middle\">LearnClient・LearnHtml</text>\n<text x=\"330\" y=\"264\" text-anchor=\"middle\">ValueMatcher・RefreshReport</text>\n<text x=\"330\" y=\"282\" text-anchor=\"middle\">Exporter</text>\n<rect x=\"230\" y=\"30\" width=\"200\" height=\"80\" rx=\"6\" fill=\"#e8eef7\" stroke=\"#6b84a8\"/>\n<text x=\"330\" y=\"52\" text-anchor=\"middle\" font-weight=\"bold\">KittingViewer.App</text>\n<text x=\"330\" y=\"70\" text-anchor=\"middle\">WinForms 7 タブ</text>\n<text x=\"330\" y=\"88\" text-anchor=\"middle\">BlockView・BarChart</text>\n<line x1=\"330\" y1=\"110\" x2=\"330\" y2=\"150\" stroke=\"#52606d\" marker-end=\"url(#a)\"/>\n<line x1=\"175\" y1=\"230\" x2=\"230\" y2=\"230\" stroke=\"#52606d\" marker-end=\"url(#a)\"/>\n<rect x=\"500\" y=\"150\" width=\"235\" height=\"110\" rx=\"6\" fill=\"#fff\" stroke=\"#8a96a3\"/>\n<text x=\"617\" y=\"172\" text-anchor=\"middle\" font-weight=\"bold\">%APPDATA%\\KittingViewer</text>\n<text x=\"617\" y=\"192\" text-anchor=\"middle\">review.json (確認状況)</text>\n<text x=\"617\" y=\"210\" text-anchor=\"middle\">revisions.json (更新した値)</text>\n<text x=\"617\" y=\"228\" text-anchor=\"middle\">fetch-state.json (取込結果)</text>\n<text x=\"617\" y=\"246\" text-anchor=\"middle\">pages\\&lt;出典ID&gt;.txt (本文)</text>\n<line x1=\"430\" y1=\"210\" x2=\"500\" y2=\"210\" stroke=\"#52606d\" marker-end=\"url(#a)\"/>\n<rect x=\"500\" y=\"40\" width=\"235\" height=\"60\" rx=\"6\" fill=\"#fdf6e3\" stroke=\"#b08a2e\"/>\n<text x=\"617\" y=\"62\" text-anchor=\"middle\">Microsoft Learn (出典 51 件)</text>\n<text x=\"617\" y=\"80\" text-anchor=\"middle\" font-size=\"11\">HTTPS GET・同時 4 本 (⑦ のときだけ)</text>\n<line x1=\"430\" y1=\"180\" x2=\"500\" y2=\"90\" stroke=\"#52606d\" marker-end=\"url(#a)\"/>\n<rect x=\"500\" y=\"280\" width=\"235\" height=\"40\" rx=\"6\" fill=\"#e8eef7\" stroke=\"#6b84a8\"/>\n<text x=\"617\" y=\"305\" text-anchor=\"middle\">UiSmoke (画面確認ツール)</text>\n<line x1=\"500\" y1=\"300\" x2=\"430\" y2=\"270\" stroke=\"#52606d\" stroke-dasharray=\"4 3\" marker-end=\"url(#a)\"/>\n</svg>",
+       "cap": "システム構成",
+       "desc": "HTML 3 冊を build_data.py で research-data.json に変換して同梱する。画面 (App) は Core を通して原本を読み、利用者の入力と取込結果は %APPDATA%\\KittingViewer に書く。Learn へは ⑦ の取込のときだけ接続する。UiSmoke は画面を実際に開いて操作する確認ツール。"
+      }
+     ]
+    },
+    {
+     "title": "技術スタック",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "項目",
+         "内容"
+        ],
+        "widths": [
+         "40mm",
+         "140mm"
+        ],
+        "rows": [
+         [
+          "言語",
+          "C# (LangVersion latest、Nullable・ImplicitUsings 有効、警告をエラー扱い)"
+         ],
+         [
+          "フレームワーク",
+          ".NET 10 (App・Core・UiSmoke: net10.0-windows、App は WinForms・PerMonitorV2・既定フォント Yu Gothic UI 9pt・app.manifest)"
+         ],
+         [
+          "外部パッケージ",
+          "本体はなし。テストは xUnit"
+         ],
+         [
+          "主な .NET API",
+          "System.Text.Json、HttpClient (gzip/br 解凍)、SHA256、Regex"
+         ],
+         [
+          "データ生成",
+          "Python (build/build_data.py、標準ライブラリの HTMLParser)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "ソリューション・フォルダー構成",
+     "break": false,
+     "blocks": [
+      {
+       "code": "kitting-research-viewer/\n├─ KittingViewer.slnx\n├─ start.cmd                      Release ビルドして起動\n├─ build/build_data.py            HTML 3 冊 → research-data.json\n├─ build/screenshots/             UiSmoke (模擬) の画面とレポート\n├─ build/live-screenshots/        UiSmoke --live (実通信) の画面とレポート\n├─ docs/設計書.md\n├─ src/KittingViewer.Core/        読み込み・検索・絞り込み・確認状況・取込・照合・更新・書き出し・集計\n├─ src/KittingViewer.App/         画面 (WinForms) と Data/research-data.json\n├─ tests/KittingViewer.Tests/     xUnit (通信しない)\n└─ tools/KittingViewer.UiSmoke/   画面を開いて操作しスクリーンショットを残す"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "機能仕様",
+   "sections": [
+    {
+     "title": "機能一覧",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "機能 ID",
+         "機能",
+         "画面 / 入口",
+         "主なクラス"
+        ],
+        "widths": [
+         "17mm",
+         "50mm",
+         "45mm",
+         "68mm"
+        ],
+        "rows": [
+         [
+          "F-01",
+          "原本の読み込みと検証",
+          "起動",
+          "ResearchStore"
+         ],
+         [
+          "F-02",
+          "技術仕様書の表示・絞り込み・強調",
+          "①",
+          "MainForm.Spec、BlockView"
+         ],
+         [
+          "F-03",
+          "パラメータの絞り込み・並べ替え・詳細",
+          "②",
+          "MainForm.Params、Query.FilterParams"
+         ],
+         [
+          "F-04",
+          "確認状況の記録・保存・消去",
+          "②・⑥・確認メニュー",
+          "ReviewStore"
+         ],
+         [
+          "F-05",
+          "出典一覧と被参照",
+          "③",
+          "MainForm.Sources、Stats.SourceUsage"
+         ],
+         [
+          "F-06",
+          "横断検索",
+          "④",
+          "Query.SearchAll"
+         ],
+         [
+          "F-07",
+          "サマリ (集計・照合)",
+          "⑤",
+          "Stats、BarChart"
+         ],
+         [
+          "F-08",
+          "最新仕様の取込",
+          "⑦・最新仕様メニュー",
+          "RefreshRunner、HttpLearnClient、LearnHtml、RefreshStore"
+         ],
+         [
+          "F-09",
+          "出典の判定と値の照合",
+          "⑦",
+          "RefreshReport、SourceDate、ValueMatcher"
+         ],
+         [
+          "F-10",
+          "値の更新・取り消し、出典日付の反映",
+          "⑦・最新仕様メニュー",
+          "RevisionStore"
+         ],
+         [
+          "F-11",
+          "CSV・テキスト出力",
+          "各タブ・ファイルメニュー",
+          "Exporter"
+         ],
+         [
+          "F-12",
+          "画面確認 (自動操作)",
+          "UiSmoke",
+          "MainForm.UiHooks、FakeLearnClient"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "F-01 原本の読み込みと検証",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "入力: 起動引数の .json (無ければ実行ファイルの隣の Data\\research-data.json)。",
+        "処理: JSON を読み込み、章・パラメータ・出典のいずれかが空なら InvalidDataException。確認状況・更新・取込結果の各ファイルも読み込む (読めなければ空で開く)。",
+        "出力: ResearchData と各ストア。例外時はメッセージを出して終了 (原本) または空で続行 (各ストア)。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "F-02〜F-06 閲覧・絞り込み・記録・検索",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "検索語は空白 (半角・全角) 区切りの AND、大文字小文字を区別しない (Query.Matches)。",
+        "② の絞り込みは ParamFilter (区分・フラグ・要確認だけ・確認状況・キーワード)。確認状況は statusOf、更新後の値は valueOf のデリゲートで外から渡し、Core は保存先を知らない。",
+        "確認状況は選択の変更・入力欄を離れたときに記録し、保存は明示操作 (メニュー・ボタン) と終了時。すべて既定値の記録は保存対象から外す。",
+        "横断検索 (SearchAll) は仕様書本文・パラメータ・出典を対象に SearchHit (種別・見出し・抜粋・移動先 ID) を返す。抜粋は先頭の検索語の位置の 36 文字前から最大 110 文字、見つからなければ先頭 110 文字。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "F-08 最新仕様の取込",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "入力: 対象の出典 (全件、または未取込・取得失敗・ページ更新ありだけ)。確認ダイアログで OK。",
+        "処理: RefreshRunner が SemaphoreSlim(4) で同時 4 本まで HttpLearnClient.GetAsync を呼ぶ。UA を明示 (… KittingViewer/1.0 (spec refresh; +local tool))、タイムアウト 45 秒、500 系と例外は 1 回だけ取り直す。LearnHtml が main 要素の範囲から本文 (script・style・nav・コメントを除き実体参照を戻す) と ms.date・updated_at・表題を取り出す。本文を pages\\<ID>.txt に、HTTP・更新日・ハッシュ・文字数を fetch-state.json に保存する。進みは IProgress で UI に返す。",
+        "出力: FetchState (最終取込日時・成功数・失敗数・出典ごとの SourceFetch)。",
+        "例外: 中止 (CancellationTokenSource) でもそこまでの分は保存する。全体の例外は「取込に失敗しました」。実行中は二重起動しない。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "F-09 出典の判定と値の照合",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "出典: SourceDate が ms.date と updated_at を「yyyy-MM-dd （更新 yyyy-MM-dd）」の形にそろえ、空白と括弧の違いを無視して原本・反映後の値と比べる (第 7 章)。本文ハッシュは広告や関連リンクの差し替えでも変わるため判定に使わない。",
+        "値: パラメータごとに出典の本文を連結し、更新後の値 (無ければ原本の値) から照合語を作って ValueMatcher.Check で判定する。出典ごとの「要確認」数は照合で一部一致・見当たらないになったパラメータの数。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "F-10 値の更新と出典日付の反映",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "更新: 既定値・範囲・単位・理由・根拠 (本文の該当箇所)・出典 ID・更新日時を revisions.json に保存。原本と同じ値なら更新として持たない。取り消すと原本に戻る。",
+        "出典の反映: 選んだ出典、または「ページ更新あり」をまとめて (確認あり)、文書更新日を取得値で上書きする (revisions.json の Sources)。",
+        "保存後は ②・③・⑤・状態バーを組み直す。全取り消しは確認のうえ行う。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "F-11 CSV・テキスト出力",
+     "break": false,
+     "blocks": [
+      {
+       "p": "Exporter が UTF-8 (BOM 付き) の CSV を作る。カンマ・引用符を含む値はダブルクオートで囲み、セル内の改行は空白に置き換える。章のテキスト出力は見出し (■)・小見出し (・)・タグ行 (（）)・箇条書き・表 (| 区切り)・注意枠 (【注意】【補足】) の形にする。列は機能説明書の付録 A.2 のとおり。"
+      }
+     ]
+    },
+    {
+     "title": "F-12 画面確認 (UiSmoke)",
+     "break": false,
+     "blocks": [
+      {
+       "p": "実データで MainForm を開いて操作し、20 項目を判定して PNG 19 枚と ui-smoke-report.txt を出力フォルダーに残す。確認状況・更新・取込結果は出力フォルダー配下の一時ファイル (review-smoke.json／refresh-smoke\\) に書き、利用者の記録には触れない。既定は FakeLearnClient (通信なし。S-26／S-38 の更新日を 30 日進める、S-51 は 404、SYS-001 の値をどのページにも載せない、など判定の出し分けを仕込む)、--live で ⑦ の取込だけ実通信する。確認ダイアログは _suppressPrompts で出さない。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "画面仕様",
+   "sections": [
+    {
+     "title": "画面一覧",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "画面 ID",
+         "画面",
+         "ファイル",
+         "主な部品"
+        ],
+        "widths": [
+         "17mm",
+         "38mm",
+         "50mm",
+         "75mm"
+        ],
+        "rows": [
+         [
+          "S-00",
+          "メイン画面",
+          "MainForm.cs",
+          "MenuStrip・TabControl・StatusStrip"
+         ],
+         [
+          "S-01",
+          "① 技術仕様書",
+          "MainForm.Spec.cs",
+          "TreeView (章＋節)＋BlockView"
+         ],
+         [
+          "S-02",
+          "② パラメータ一覧",
+          "MainForm.Params.cs",
+          "絞り込みバー＋DataGridView＋詳細・確認状況の編集"
+         ],
+         [
+          "S-03",
+          "③ 出典一覧",
+          "MainForm.Sources.cs",
+          "出典グリッド＋被参照パラメータ"
+         ],
+         [
+          "S-04",
+          "④ 横断検索",
+          "MainForm.Search.cs",
+          "検索欄＋種別チェック＋結果グリッド"
+         ],
+         [
+          "S-05",
+          "⑤ サマリ",
+          "MainForm.Summary.cs",
+          "BarChart 4 種＋照合表＋文書情報"
+         ],
+         [
+          "S-06",
+          "⑥ 確認状況",
+          "MainForm.Review.cs",
+          "進みぐあいのグラフ＋記録一覧"
+         ],
+         [
+          "S-07",
+          "⑦ 最新仕様の取込",
+          "MainForm.Refresh.cs",
+          "取込バー (進捗・中止)＋出典グリッド＋照合グリッド＋更新の編集欄"
+         ],
+         [
+          "共通",
+          "描画部品",
+          "Controls/BlockView.cs・BarChart.cs",
+          "本文描画 (RichTextBox・DataGridView・色帯 Panel)、横棒グラフ (OnPaint)"
+         ],
+         [
+          "試験用",
+          "UI フック",
+          "MainForm.UiHooks.cs",
+          "UiSmoke から操作するための internal メンバー"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "画面遷移",
+     "break": false,
+     "blocks": [
+      {
+       "p": "機能説明書 2.2 のとおり。移動は GoToChapter (章番号＋キーワード)・GoToParam (ID)・GoToSource (ID) が行う。⑤⑥⑦はタブを開くたびに読み直す。"
+      }
+     ]
+    },
+    {
+     "title": "画面の決めごと",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "BuildUi() では状態バーを最初に作る (各タブの初期表示が RefreshStatus を呼ぶため)。⑦ は ⑤ より先に組み立てる (⑤ が取込結果を載せるため)。",
+        "本文の段落・箇条書きは枠なし・読み取り専用の RichTextBox で、ContentsResized で高さを詰める。表は DataGridView で HTML の px を FillWeight に写し、描画後に選択を外す。強調は SelectionBackColor #FFF176。",
+        "取込は async で行い、Progress<RefreshProgress> で進みを出す。確認・通知は Confirm／Inform に通す。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "入力項目の検証規則",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "画面",
+         "項目",
+         "規則"
+        ],
+        "widths": [
+         "35mm",
+         "45mm",
+         "100mm"
+        ],
+        "rows": [
+         [
+          "起動",
+          "データ",
+          "章・パラメータ・出典がそれぞれ 1 件以上"
+         ],
+         [
+          "①②③④",
+          "キーワード",
+          "空白区切り AND・大文字小文字を区別しない"
+         ],
+         [
+          "②",
+          "確認状況",
+          "4 値から選ぶ。すべて既定値なら記録しない"
+         ],
+         [
+          "⑦",
+          "更新",
+          "パラメータの選択が必要。原本と同じ値は保存しない"
+         ],
+         [
+          "⑦",
+          "出典日付の反映",
+          "出典の選択と取込済み (取得成功) が必要"
+         ],
+         [
+          "⑦",
+          "取込",
+          "実行中は二重に起動しない"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "データ仕様",
+   "sections": [
+    {
+     "title": "データベース",
+     "break": false,
+     "blocks": [
+      {
+       "p": "データベースは使わない。原本は research-data.json、利用者のデータは %APPDATA%\\KittingViewer の JSON とテキストである。"
+      }
+     ]
+    },
+    {
+     "title": "research-data.json (原本)",
+     "break": false,
+     "blocks": [
+      {
+       "p": "build_data.py が HTML 3 冊と index.html から作る。生成時の件数は chapters=25 blocks=311 tables=39 params=477 groups=18 sources=51 flags=30。生成の最後にパラメータの出典 ID をすべて sources と突き合わせ、未解決があれば標準出力に出す。"
+      },
+      {
+       "table": {
+        "head": [
+         "項目",
+         "型",
+         "内容"
+        ],
+        "widths": [
+         "35mm",
+         "30mm",
+         "115mm"
+        ],
+        "rows": [
+         [
+          "title / referenceDate / generatedFrom",
+          "文字列",
+          "表題・参照日・生成元"
+         ],
+         [
+          "documents[]",
+          "DocItem",
+          "no・name・detail (文書番号・編名・規模)"
+         ],
+         [
+          "meta[]",
+          "MetaItem",
+          "key・value (文書番号・作成日など)"
+         ],
+         [
+          "groups[]",
+          "GroupItem",
+          "code・name・count (見出しの宣言件数)・target・description"
+         ],
+         [
+          "chapters[]",
+          "Chapter",
+          "no・anchor・title・shortTitle・blocks[]"
+         ],
+         [
+          "blocks[]",
+          "Block",
+          "kind (chapter/h3/h4/p/tagline/list/table/note/warn)・runs・ordered・items・head・rows・widths・blocks (注意枠の中身)・anchor"
+         ],
+         [
+          "runs[]",
+          "Run",
+          "t (本文)・b (太字)・c (等幅)。段落内改行は \\u000b"
+         ],
+         [
+          "head / rows",
+          "Cell[][]",
+          "runs・head (見出しセル)・span"
+         ],
+         [
+          "params[]",
+          "ParamItem",
+          "no・group・groupName・id・name・default・range・unit・scope・sourceIds[]・flags[]"
+         ],
+         [
+          "sources[]",
+          "SourceItem",
+          "id・title・updated (文書更新日)・how (取得方法)・url・reference (主な参照箇所)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "review.json",
+     "break": false,
+     "blocks": [
+      {
+       "p": "パラメータ ID をキーにした辞書。値は ReviewEntry。"
+      },
+      {
+       "table": {
+        "head": [
+         "項目",
+         "型",
+         "内容"
+        ],
+        "widths": [
+         "35mm",
+         "30mm",
+         "115mm"
+        ],
+        "rows": [
+         [
+          "Status",
+          "文字列",
+          "未着手 / 確認中 / 確認済 / 対象外 (既定 未着手)"
+         ],
+         [
+          "Memo / Reviewer",
+          "文字列",
+          "メモ・確認者"
+         ],
+         [
+          "UpdatedAt",
+          "日時 (null 可)",
+          "更新日時"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "revisions.json",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "項目",
+         "型",
+         "内容"
+        ],
+        "widths": [
+         "45mm",
+         "30mm",
+         "105mm"
+        ],
+        "rows": [
+         [
+          "Params{ID}",
+          "ParamRevision",
+          "Default・Range・Unit・Reason・Evidence (本文の該当箇所)・SourceId・UpdatedAt"
+         ],
+         [
+          "Sources{ID}",
+          "SourceRevision",
+          "Updated (反映後の文書更新日)・UpdatedAt"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "キーは大文字小文字を区別しない。インデント付き・null は書かない・日本語はそのまま。"
+      }
+     ]
+    },
+    {
+     "title": "fetch-state.json と pages",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "項目",
+         "型",
+         "内容"
+        ],
+        "widths": [
+         "45mm",
+         "30mm",
+         "105mm"
+        ],
+        "rows": [
+         [
+          "LastRun / Ok / Failed",
+          "日時 / int / int",
+          "最終取込日時・成功数・失敗数"
+         ],
+         [
+          "Sources[].SourceId / Url",
+          "文字列",
+          "出典 ID と URL"
+         ],
+         [
+          "Sources[].Status / Error",
+          "int / 文字列",
+          "HTTP 状態・エラー"
+         ],
+         [
+          "Sources[].FetchedAt",
+          "日時",
+          "取得日時"
+         ],
+         [
+          "Sources[].MsDate / UpdatedAt",
+          "文字列",
+          "meta ms.date / updated_at"
+         ],
+         [
+          "Sources[].Hash / TextLength",
+          "文字列 / int",
+          "本文の SHA-256 (先頭 8 バイトの 16 進)・文字数"
+         ],
+         [
+          "pages\\<出典ID>.txt",
+          "テキスト (UTF-8)",
+          "取り込んだ本文"
+         ]
+        ]
+       }
+      },
+      {
+       "p": "取得成功は Status=200 かつエラーなし・本文 1 文字以上。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "外部インターフェース",
+   "sections": [
+    {
+     "title": "外部サイト",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "相手",
+         "方式",
+         "内容"
+        ],
+        "widths": [
+         "40mm",
+         "30mm",
+         "110mm"
+        ],
+        "rows": [
+         [
+          "Microsoft Learn (出典 51 件)",
+          "HTTPS GET",
+          "同時 4 本まで。UA 明示、gzip/br 解凍、タイムアウト 45 秒、500 系・例外は 1 回再試行"
+         ],
+         [
+          "出典の URL",
+          "既定のブラウザー",
+          "③・② の［URL を開く］など (ShellExecute)"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "コマンドライン",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "対象",
+         "引数",
+         "内容"
+        ],
+        "widths": [
+         "40mm",
+         "50mm",
+         "90mm"
+        ],
+        "rows": [
+         [
+          "KittingViewer.App.exe",
+          "[<パス>.json]",
+          "読み込む調査結果データを差し替える"
+         ],
+         [
+          "KittingViewer.UiSmoke.exe",
+          "<出力フォルダー> [--live]",
+          "画面確認。--live で ⑦ だけ実通信"
+         ],
+         [
+          "build_data.py",
+          "[<HTML フォルダー>] [<出力 JSON>]",
+          "既定は ..\\windows-kitting-spec-sheets → src\\KittingViewer.App\\Data\\research-data.json"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "処理仕様",
+   "sections": [
+    {
+     "title": "出典の判定 (RefreshReport.CheckSources)",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "順",
+         "判定",
+         "条件"
+        ],
+        "widths": [
+         "12mm",
+         "35mm",
+         "133mm"
+        ],
+        "rows": [
+         [
+          "1",
+          "未取込",
+          "fetch-state に記録が無い"
+         ],
+         [
+          "2",
+          "取得失敗",
+          "記録はあるが取得成功ではない"
+         ],
+         [
+          "3",
+          "変更なし",
+          "取得した更新日が原本の文書更新日と同じ (SourceDate.Same)"
+         ],
+         [
+          "4",
+          "更新日を反映済",
+          "取得した更新日が反映後の文書更新日と同じ"
+         ],
+         [
+          "5",
+          "ページ更新あり",
+          "上記以外"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "照合語の取り出し (ValueMatcher)",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "全角を半角へ、数字に挟まれた桁区切りのカンマを外し、空白を 1 個にそろえる (語の区切りの空白は残す)。「、」「・」は空白に置き換える。",
+        "数値があれば数値を使う。1 桁の数字は使わない。数値が無ければ英字の語 (3 文字以上・一般語を除く) を最大 6 語。どちらも無ければ照合不能。",
+        "日付は 1 語として切り出し、2026-01-06 / January 6, 2026 / Jan 6, 2026 / 1/6/2026 / 6 January 2026 などを候補にする。2024-05 ↔ May 2024、2023年4月11日 ↔ April 11, 2023 も吸収する。",
+        "略語の対応表 (ConfigMgr ↔ Configuration Manager、HKLM ↔ HKEY_LOCAL_MACHINE、WinPE ↔ Windows PE、ESP ↔ Enrollment Status Page、GCC High ↔ GCCH など)。複数語の言い回しは先に 1 語として切り出す。",
+        "英字を含む語はハイフンと空白の違いを無視する (日付・数値のハイフンは緩めない)。「（約 …）」の括弧内は照合しない。",
+        "判定: 全語あり → 一致、一部 → 一部一致、なし → 見当たらない。抜粋は本文に実際にあった書き方の位置から前後 70 字。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "集計 (Stats)",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "GroupCounts: 区分見出しの宣言件数 (Declared) と実データ件数 (Actual) を並べ、Consistent で一致を判定。",
+        "SourceUsage: 出典ごとの被参照数。FlaggedParamCount: フラグ付きパラメータ数。",
+        "ReviewStore.Progress: 全パラメータを 4 値へ割り当てて数える (記録が無ければ未着手)。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "非機能",
+   "sections": [
+    {
+     "title": "性能",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "検索用の連結文字列 (Haystack) はモデル側で持ち、検索のたびに作り直さない。",
+        "取込は同時 4 本まで (配信元に負荷をかけない)。本文を端末に置き、照合のやり直しに通信を使わない。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "セキュリティ",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "利用者認証はない。秘密情報は扱わない。管理者権限は不要。",
+        "原本は書き換えない。利用者の記録は調査結果と別の場所 (%APPDATA%) に置き、成果物を配布しても混ざらない。",
+        "通信は利用者の操作 (取込の確認・URL を開く) のときだけ。送るのは User-Agent だけ。",
+        "消去・まとめて反映・全取り消しは確認ダイアログを通す (消去は既定［いいえ］)。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "ログ・エラー処理",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "ログファイルは作らない。結果は画面 (進捗文・状態バー・メッセージ) で知らせる。",
+        "未処理例外 (ThreadException・UnhandledException) は内容を表示する。",
+        "各ストアの読み込み失敗は空で続行、終了時の保存失敗は無視して閉じる。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "設定",
+   "sections": [
+    {
+     "title": "設定項目と固定値",
+     "break": false,
+     "blocks": [
+      {
+       "p": "設定ファイルは持たない (接続文字列もない)。主な固定値は次のとおり。"
+      },
+      {
+       "table": {
+        "head": [
+         "項目",
+         "値",
+         "場所"
+        ],
+        "widths": [
+         "55mm",
+         "60mm",
+         "65mm"
+        ],
+        "rows": [
+         [
+          "データファイル",
+          "<実行フォルダー>\\Data\\research-data.json",
+          "ResearchStore.DefaultPath"
+         ],
+         [
+          "利用者データの保存先",
+          "%APPDATA%\\KittingViewer",
+          "各ストアの DefaultPath"
+         ],
+         [
+          "取込の同時数",
+          "4",
+          "RefreshRunner.Parallelism"
+         ],
+         [
+          "HTTP タイムアウト / 再試行",
+          "45 秒 / 500 系・例外を 1 回",
+          "HttpLearnClient"
+         ],
+         [
+          "照合の英字語の上限",
+          "6 語 (3 文字以上)",
+          "ValueMatcher"
+         ],
+         [
+          "抜粋の幅",
+          "前後 70 字",
+          "ValueMatcher"
+         ],
+         [
+          "強調色",
+          "#FFF176",
+          "BlockView"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ビルド・配置・運用",
+   "sections": [
+    {
+     "title": "ビルドと起動",
+     "break": false,
+     "blocks": [
+      {
+       "code": "start.cmd\ndotnet build KittingViewer.slnx -c Release\nsrc\\KittingViewer.App\\bin\\Release\\net10.0-windows\\KittingViewer.App.exe [データ.json]"
+      },
+      {
+       "p": "Data\\research-data.json は出力先へコピーされる (PreserveNewest)。インストーラーはない。"
+      }
+     ]
+    },
+    {
+     "title": "データの作り直し",
+     "break": false,
+     "blocks": [
+      {
+       "code": "python build\\build_data.py"
+      },
+      {
+       "p": "調査結果の HTML を直したら実行する。出力は src\\KittingViewer.App\\Data\\research-data.json (約 490 KB)。"
+      }
+     ]
+    },
+    {
+     "title": "運用",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "設計に採用する前に ⑦ で取り直し、③ の URL で記載を確認する。",
+        "⑦ の更新は端末の revisions.json に留まり原本には戻らない。原本を更新するときは HTML を直して JSON を作り直す。",
+        "確認状況・更新の受け渡しは CSV で行う。バックアップは %APPDATA%\\KittingViewer をコピーする。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "テスト",
+   "sections": [
+    {
+     "title": "単体試験",
+     "break": false,
+     "blocks": [
+      {
+       "p": "tests\\KittingViewer.Tests (xUnit) に [Fact] 107 件・[Theory] 2 件 (InlineData 8 ケース) があり、実行単位では 115 件である (README・設計書の「103 件」は記述時点の数)。いずれも通信しない。実行は dotnet test tests\\KittingViewer.Tests\\KittingViewer.Tests.csproj。"
+      },
+      {
+       "table": {
+        "head": [
+         "ファイル",
+         "件数",
+         "内容"
+        ],
+        "widths": [
+         "50mm",
+         "22mm",
+         "108mm"
+        ],
+        "rows": [
+         [
+          "RefreshTests.cs",
+          "45＋Theory 2",
+          "LearnHtml の本文・ms.date・updated_at・表題、照合語の取り出し、5 通りの判定、抜粋、更新の保存・取り消し・再照合、取込結果の保存 (差し替え版クライアント)"
+         ],
+         [
+          "QueryTests.cs",
+          "19",
+          "AND 条件、全角空白、大文字小文字、区分・フラグ・確認状況の組み合わせ、抜粋位置"
+         ],
+         [
+          "ResearchStoreTests.cs",
+          "16",
+          "実データの整合 (章 25・パラメータ 477・出典 51、出典 ID の解決、区分見出しと実データの一致)"
+         ],
+         [
+          "ReviewStoreTests.cs",
+          "14",
+          "保存と読み直し、空記録の除外、進みぐあい、壊れたファイルからの復帰"
+         ],
+         [
+          "ExporterAndStatsTests.cs",
+          "13",
+          "CSV の囲み・BOM・行数、集計"
+         ]
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "title": "画面確認 (UiSmoke)",
+     "break": false,
+     "blocks": [
+      {
+       "p": "20 項目 (① 4・② 6・③ 1・④ 3・⑤ 1・⑥ 1・⑦ 4) を判定し、PNG 19 枚と ui-smoke-report.txt を残す。2026-09-29 の --live 実行では全 20 項目 OK (⑦ は変更なし 51・照合 一致 361／照合不能 112)。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "制約事項・既知の課題",
+   "sections": [
+    {
+     "title": "制約事項",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "原本の編集はしない。⑦ の更新は端末の revisions.json に留まる。",
+        "確認状況・更新の共有は端末内のみ (CSV で受け渡す)。印刷は対象外。",
+        "⑦ で判定できるのは「ページの更新日が変わったか」と「値の数値・英字の語が本文に残っているか」まで。新しい値を自動で読み取らない。日本語だけの値は照合不能。",
+        "パラメータの追加・削除や章本文の更新は検出できない。",
+        "表記の違い (ConfigMgr と Configuration Manager の対応表外など) や本文から数えた値は「見当たらない／一部一致」になりうる。",
+        "取込は利用者の操作時だけで、定期実行や起動時の自動取得はしない。"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "既知の課題",
+     "break": false,
+     "blocks": [
+      {
+       "ul": [
+        "README・設計書のテスト件数 (103 件) がコードの件数と一致していない。",
+        "アプリの版番号が csproj に設定されていない。"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "付録",
+   "appendix": true,
+   "sections": [
+    {
+     "title": "ソースファイル一覧",
+     "break": false,
+     "blocks": [
+      {
+       "table": {
+        "head": [
+         "ファイル",
+         "役割"
+        ],
+        "widths": [
+         "70mm",
+         "110mm"
+        ],
+        "rows": [
+         [
+          "App/Program.cs",
+          "起動 (データ・各ストアの読み込み、例外表示)"
+         ],
+         [
+          "App/MainForm.cs",
+          "主画面・メニュー・状態バー・移動・書き出し・保存"
+         ],
+         [
+          "App/MainForm.Spec.cs・Params.cs・Sources.cs・Search.cs・Summary.cs・Review.cs・Refresh.cs",
+          "各タブ"
+         ],
+         [
+          "App/MainForm.UiHooks.cs",
+          "UiSmoke 用の操作口"
+         ],
+         [
+          "App/Controls/BlockView.cs・BarChart.cs",
+          "本文描画・横棒グラフ"
+         ],
+         [
+          "Core/Models.cs",
+          "データ模型"
+         ],
+         [
+          "Core/ResearchStore.cs",
+          "読み込みと検証"
+         ],
+         [
+          "Core/Query.cs",
+          "検索・絞り込み・抜粋"
+         ],
+         [
+          "Core/ReviewStore.cs・RevisionStore.cs・RefreshStore.cs",
+          "確認状況・更新・取込結果の保存"
+         ],
+         [
+          "Core/LearnClient.cs・LearnHtml.cs・RefreshRunner.cs",
+          "取得・HTML 解析・取込の実行"
+         ],
+         [
+          "Core/RefreshReport.cs・ValueMatcher.cs",
+          "出典の判定・値の照合"
+         ],
+         [
+          "Core/Exporter.cs・Stats.cs",
+          "書き出し・集計"
+         ],
+         [
+          "tools/KittingViewer.UiSmoke/Program.cs・FakeLearnClient.cs",
+          "画面確認・模擬クライアント"
+         ],
+         [
+          "build/build_data.py",
+          "HTML → JSON"
+         ]
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
